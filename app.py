@@ -459,7 +459,9 @@ def escribir_datos(db, datos, u=None):
         if clave not in datos:
             continue
         valor = datos[clave]
-        if ver:
+        if clave == "tabParadas" and not (u and u.get("rol") == "admin"):
+            valor = _paradas_sin_admin(db, valor, u, ver)
+        elif ver:
             if clave in COLECCIONES_COMPARTIDAS or not isinstance(valor, dict):
                 continue  # las tablas compartidas solo las cambian usuarios sin restricción
             fila = db.fila("SELECT datos FROM colecciones WHERE clave = ?", (clave,))
@@ -473,6 +475,35 @@ def escribir_datos(db, datos, u=None):
     nueva = version_datos(db) + 1
     db.ejecutar("UPDATE meta SET valor = ? WHERE clave = 'version_datos'", (str(nueva),))
     return nueva, len(borrados)
+
+
+def _paradas_sin_admin(db, valor, u, ver):
+    """Paradas de planta para quien no es administrador: puede agregar, no modificar ni borrar.
+
+    Se conservan tal cual las paradas ya guardadas y solo se suman las nuevas (id que no existe).
+    Un usuario restringido solo puede cargarlas para sus plantas (no para "todas las plantas").
+    """
+    fila = db.fila("SELECT datos FROM colecciones WHERE clave = 'tabParadas'")
+    actuales = json.loads(fila["datos"]) if fila else []
+    if not isinstance(actuales, list):
+        actuales = []
+    ids = {str(p.get("id")) for p in actuales if isinstance(p, dict)}
+    nuevas = []
+    for p in valor if isinstance(valor, list) else []:
+        if not isinstance(p, dict) or not p.get("id") or str(p["id"]) in ids:
+            continue
+        desde, hasta = str(p.get("desde") or "")[:10], str(p.get("hasta") or "")[:10]
+        if not (re.fullmatch(r"\d{4}-\d{2}-\d{2}", desde) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", hasta)) or hasta < desde:
+            raise ValueError("Las fechas de la parada de planta no son válidas.")
+        planta = str(p.get("planta") or "")[:120]
+        if ver and not (planta and ver(planta)):
+            raise ValueError("Solo podés cargar paradas de las plantas que tenés asignadas.")
+        nuevas.append({"id": str(p["id"])[:40], "planta": planta,
+                       "tipo": "vacaciones" if p.get("tipo") == "vacaciones" else "suspension",
+                       "desde": desde, "hasta": hasta, "obs": str(p.get("obs") or "")[:300],
+                       "cargo": u.get("username", "") if u else ""})
+        ids.add(str(p["id"]))
+    return actuales + nuevas
 
 
 def _upsert_empleado(db, e, ts):
@@ -575,13 +606,17 @@ def aplicar_cambios(db, c, u=None):
                     "ON CONFLICT (clave) DO UPDATE SET datos=excluded.datos, actualizado=excluded.actualizado",
                     (clave, json.dumps(valor, ensure_ascii=False), ts))
 
-    if not ver:  # las tablas compartidas solo las cambian usuarios sin restricción de planta
-        for clave, valor in compartidas.items():
-            if clave not in COLECCIONES_COMPARTIDAS:
-                continue
-            db.ejecutar("INSERT INTO colecciones (clave, datos, actualizado) VALUES (?,?,?) "
-                        "ON CONFLICT (clave) DO UPDATE SET datos=excluded.datos, actualizado=excluded.actualizado",
-                        (clave, json.dumps(valor, ensure_ascii=False), ts))
+    es_admin = bool(u) and u.get("rol") == "admin"
+    for clave, valor in compartidas.items():
+        if clave not in COLECCIONES_COMPARTIDAS:
+            continue
+        if clave == "tabParadas" and not es_admin:
+            valor = _paradas_sin_admin(db, valor, u, ver)  # cualquiera agrega; solo el admin modifica o borra
+        elif ver:
+            continue  # las demás tablas compartidas solo las cambian usuarios sin restricción de planta
+        db.ejecutar("INSERT INTO colecciones (clave, datos, actualizado) VALUES (?,?,?) "
+                    "ON CONFLICT (clave) DO UPDATE SET datos=excluded.datos, actualizado=excluded.actualizado",
+                    (clave, json.dumps(valor, ensure_ascii=False), ts))
 
     nueva = version_datos(db) + 1
     db.ejecutar("UPDATE meta SET valor = ? WHERE clave = 'version_datos'", (str(nueva),))
