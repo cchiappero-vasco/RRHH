@@ -55,7 +55,7 @@ MAX_CUERPO = 4 * 1024 * 1024          # Vercel acepta hasta 4,5 MB por pedido
 RESPALDOS_A_CONSERVAR = 30
 INTENTOS_LOGIN = 8                    # por usuario cada 15 minutos
 COOKIE = "logitex_sesion"
-COLECCIONES = ["vacPeriodos", "evalData", "empEquiposData", "fotos", "ausencias", "tabTiposExtra", "tabCoberturas", "tabPlantas",
+COLECCIONES = ["vacPeriodos", "evalData", "empEquiposData", "fotos", "ausencias", "tabTiposExtra", "tabCoberturas", "tabParadas", "tabPlantas",
                "tabSectores", "tabPuestos", "tabActividades", "inventarioITAplicado"]
 
 DIR_RAIZ = os.path.dirname(os.path.abspath(__file__))
@@ -269,7 +269,7 @@ def _usuario_publico(r):
 COLECCIONES_POR_EMPLEADO = ("vacPeriodos", "evalData", "empEquiposData", "fotos", "ausencias")
 TIPOS_EXTRA = {"ausencia": "Ausencia", "enfermedad": "Ausencia por enfermedad", "lic_extra": "Licencia extraordinaria",
                "lic_examen": "Licencia por examen", "susp_disc": "Suspensión disciplinaria", "susp_planta": "Suspensión de planta"}
-COLECCIONES_COMPARTIDAS = ("tabPlantas", "tabSectores", "tabPuestos", "tabActividades", "tabTiposExtra", "tabCoberturas", "inventarioITAplicado")
+COLECCIONES_COMPARTIDAS = ("tabPlantas", "tabSectores", "tabPuestos", "tabActividades", "tabTiposExtra", "tabCoberturas", "tabParadas", "inventarioITAplicado")
 
 
 def _norm(texto):
