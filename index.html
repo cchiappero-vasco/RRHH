@@ -977,7 +977,7 @@ body.restringido .act-add,body.restringido .act-acciones{display:none}
     <button class="login-btn" onclick="doLogin()">Ingresar</button>
     <div id="login-error" class="login-error"><i class="fa-solid fa-circle-xmark"></i> Usuario o contraseña incorrectos</div>
     <div id="login-info" class="login-import-ok"></div>
-    <div class="login-ver"><span data-noi18n>v18.7</span> &mdash; LOGITEx RRHH &mdash; 2026</div>
+    <div class="login-ver"><span data-noi18n>v18.8</span> &mdash; LOGITEx RRHH &mdash; 2026</div>
   </div>
 </div>
 
@@ -987,7 +987,7 @@ body.restringido .act-add,body.restringido .act-acciones{display:none}
     <div class="logo-logitex" role="img" aria-label="LOGITEx"></div>
     <div class="brand-text">
       <div class="brand-sys">Recursos Humanos</div>
-      <button type="button" class="brand-ver" onclick="abrirHistorial()" title="Ver historial de versiones"><span data-noi18n>v18.7</span> · historial</button>
+      <button type="button" class="brand-ver" onclick="abrirHistorial()" title="Ver historial de versiones"><span data-noi18n>v18.8</span> · historial</button>
     </div>
   </div>
   <nav class="sidebar-nav" id="nav-tabs"></nav>
@@ -2114,8 +2114,9 @@ function _trMensaje(m){
 // ════════════════════════════════════════════════════════════════
 // GUÍA LOGITEX: versión, buscador, KPIs, idiomas y rol Consulta
 // ════════════════════════════════════════════════════════════════
-var APP_VERSION_UI='v18.7';
+var APP_VERSION_UI='v18.8';
 var HISTORIAL_VERSIONES=[
+  {v:'v18.8',f:'14/12/2026',d:'Los gerentes no cuentan en la nómina de personas a evaluar (alerta y tarjeta de Personal).'},
   {v:'v18.7',f:'14/12/2026',d:'Personal: vista en tarjetas agrupadas por planta y sector (tocando la tarjeta se abre la ficha para editar), con botón para volver a la vista de lista.'},
   {v:'v18.6',f:'14/12/2026',d:'Personal: tarjeta con las personas sin evaluación sobre el total de cada planta. Las personas que hoy no tienen ninguna evaluación quedan como pendientes y generan alerta desde ahora.'},
   {v:'v18.5',f:'14/12/2026',d:'Matriz: cantidad de personas evaluadas debajo del promedio de cada actividad. Evaluación anual: desde octubre de 2027, cada usuario ve una alerta con las personas de su planta sin evaluación en los últimos 12 meses; filtro de pendientes y fecha de la última evaluación en la lista.'},
@@ -3123,7 +3124,8 @@ function nuncaEvaluada(empId){
 }
 // Pendiente: nunca evaluada (en cualquier momento) o, durante la campaña de octubre, sin evaluación en los últimos 12 meses
 function pendienteEval(empId){return nuncaEvaluada(empId)||(campaniaEvalActiva()&&evalVencida(empId));}
-function alcanceEval(){return empleados.filter(function(e){return e.activo==='1'&&plantaPermitida(e.planta)&&(esAdmin()||!esGerente(e));});}
+// Nómina a evaluar: activos de las plantas del usuario, sin gerentes
+function alcanceEval(){return empleados.filter(function(e){return e.activo==='1'&&plantaPermitida(e.planta)&&!esGerente(e);});}
 // Personas de las plantas del usuario (los gerentes solo cuentan para el administrador)
 function pendientesEval(){return alcanceEval().filter(function(e){return pendienteEval(e.id);});}
 function mostrarAlertaEval(){
