@@ -405,7 +405,17 @@ def leer_datos(db, u=None):
         for clave in COLECCIONES_POR_EMPLEADO:
             if isinstance(datos.get(clave), dict):
                 datos[clave] = {k: v for k, v in datos[clave].items() if k in ids}
+    if u is not None and u.get("rol") != "admin":
+        # La evaluación de los gerentes solo la ve el administrador
+        gerentes = {e.get("id") for e in datos["empleados"] if _es_gerente(e)}
+        for clave in ("evalData", "evalHist"):
+            if isinstance(datos.get(clave), dict):
+                datos[clave] = {k: v for k, v in datos[clave].items() if k not in gerentes}
     return datos
+
+
+def _es_gerente(e):
+    return "gerente" in str((e or {}).get("puesto") or "").lower()
 
 
 def guardar_respaldo(db, usuario, motivo):
@@ -625,6 +635,11 @@ def aplicar_cambios(db, c, u=None):
         valor = json.loads(fila["datos"]) if fila else {}
         if not isinstance(valor, dict):
             valor = {}
+        if not es_admin and clave in ("evalHist", "evalData"):
+            # Quien no es administrador no toca la evaluación de los gerentes
+            gerentes = {i for i, r in filas.items() if _es_gerente(json.loads(r["datos"]))}
+            poner = {k: v for k, v in poner.items() if k not in gerentes}
+            quitar = [k for k in quitar if str(k) not in gerentes]
         if not es_admin and clave == "evalHist":
             # Quien no es administrador solo agrega evaluaciones nuevas: no abre ni cambia las guardadas
             poner, quitar = _eval_hist_sin_admin(valor, poner, u, nuevas_eval), []
