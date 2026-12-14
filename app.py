@@ -56,7 +56,7 @@ RESPALDOS_A_CONSERVAR = 30
 INTENTOS_LOGIN = 8                    # por usuario cada 15 minutos
 COOKIE = "logitex_sesion"
 COLECCIONES = ["vacPeriodos", "evalData", "evalHist", "empEquiposData", "fotos", "ausencias", "tabTiposExtra", "tabCoberturas", "tabParadas", "tabPlantas",
-               "tabSectores", "tabPuestos", "tabActividades", "inventarioITAplicado"]
+               "tabSectores", "tabPuestos", "tabActividades", "inventarioITAplicado", "equiposBackup"]
 
 DIR_RAIZ = os.path.dirname(os.path.abspath(__file__))
 def _buscar_url_db():
@@ -269,7 +269,7 @@ def _usuario_publico(r):
 COLECCIONES_POR_EMPLEADO = ("vacPeriodos", "evalData", "evalHist", "empEquiposData", "fotos", "ausencias")
 TIPOS_EXTRA = {"ausencia": "Ausencia", "enfermedad": "Ausencia por enfermedad", "lic_extra": "Licencia extraordinaria",
                "lic_examen": "Licencia por examen", "susp_disc": "Suspensión disciplinaria", "susp_planta": "Suspensión de planta"}
-COLECCIONES_COMPARTIDAS = ("tabPlantas", "tabSectores", "tabPuestos", "tabActividades", "tabTiposExtra", "tabCoberturas", "tabParadas", "inventarioITAplicado")
+COLECCIONES_COMPARTIDAS = ("tabPlantas", "tabSectores", "tabPuestos", "tabActividades", "tabTiposExtra", "tabCoberturas", "tabParadas", "inventarioITAplicado", "equiposBackup")
 
 
 def _norm(texto):
