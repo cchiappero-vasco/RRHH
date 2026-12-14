@@ -538,7 +538,7 @@ def _eval_hist_sin_admin(actual, poner, u, nuevas):
             if not isinstance(ev, dict) or not ev.get("id") or str(ev["id"]) in ids:
                 continue
             valores = ev.get("valores") if isinstance(ev.get("valores"), dict) else {}
-            valores = {str(k): int(v) for k, v in valores.items() if isinstance(v, (int, float)) and 0 <= v <= 10}
+            valores = {str(k): int(v) for k, v in valores.items() if isinstance(v, (int, float)) and -1 <= v <= 10}  # -1 = N/A (no aplica)
             agregadas.append({"id": str(ev["id"])[:40], "fecha": str(ev.get("fecha") or "")[:10],
                               "por": (u.get("username", "") if u and ev.get("fecha") else ""), "valores": valores})
             ids.add(str(ev["id"]))
