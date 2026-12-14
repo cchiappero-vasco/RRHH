@@ -55,7 +55,7 @@ MAX_CUERPO = 4 * 1024 * 1024          # Vercel acepta hasta 4,5 MB por pedido
 RESPALDOS_A_CONSERVAR = 30
 INTENTOS_LOGIN = 8                    # por usuario cada 15 minutos
 COOKIE = "logitex_sesion"
-COLECCIONES = ["vacPeriodos", "evalData", "empEquiposData", "fotos", "ausencias", "tabTiposExtra", "tabCoberturas", "tabParadas", "tabPlantas",
+COLECCIONES = ["vacPeriodos", "evalData", "evalHist", "empEquiposData", "fotos", "ausencias", "tabTiposExtra", "tabCoberturas", "tabParadas", "tabPlantas",
                "tabSectores", "tabPuestos", "tabActividades", "inventarioITAplicado"]
 
 DIR_RAIZ = os.path.dirname(os.path.abspath(__file__))
@@ -266,7 +266,7 @@ def _usuario_publico(r):
 
 # ── Plantas visibles por usuario ──
 # Administrador: todas. Operador sin plantas asignadas: todas. Operador con plantas: solo esas.
-COLECCIONES_POR_EMPLEADO = ("vacPeriodos", "evalData", "empEquiposData", "fotos", "ausencias")
+COLECCIONES_POR_EMPLEADO = ("vacPeriodos", "evalData", "evalHist", "empEquiposData", "fotos", "ausencias")
 TIPOS_EXTRA = {"ausencia": "Ausencia", "enfermedad": "Ausencia por enfermedad", "lic_extra": "Licencia extraordinaria",
                "lic_examen": "Licencia por examen", "susp_disc": "Suspensión disciplinaria", "susp_planta": "Suspensión de planta"}
 COLECCIONES_COMPARTIDAS = ("tabPlantas", "tabSectores", "tabPuestos", "tabActividades", "tabTiposExtra", "tabCoberturas", "tabParadas", "inventarioITAplicado")
@@ -459,6 +459,8 @@ def escribir_datos(db, datos, u=None):
         if clave not in datos:
             continue
         valor = datos[clave]
+        if clave in ("evalData", "evalHist") and not (u and u.get("rol") == "admin"):
+            continue  # las evaluaciones guardadas solo las cambia el administrador (se cargan con /api/cambios)
         if clave == "tabParadas" and not (u and u.get("rol") == "admin"):
             valor = _paradas_sin_admin(db, valor, u, ver)
         elif ver:
@@ -513,6 +515,27 @@ def _upsert_empleado(db, e, ts):
         "sector=excluded.sector, activo=excluded.activo, datos=excluded.datos, actualizado=excluded.actualizado",
         (e["id"], str(e.get("legajo", "")), e.get("nombre", ""), e.get("planta", ""), e.get("sector", ""),
          1 if _es_activo(e) else 0, json.dumps(e, ensure_ascii=False, sort_keys=True), ts))
+
+
+def _eval_hist_sin_admin(actual, poner, u, nuevas):
+    """Historial de evaluaciones para quien no es administrador: conserva lo guardado y suma solo lo nuevo."""
+    res = {}
+    for emp_id, lista in poner.items():
+        previas = actual.get(emp_id) if isinstance(actual.get(emp_id), list) else []
+        ids = {str(x.get("id")) for x in previas if isinstance(x, dict)}
+        agregadas = []
+        for ev in lista if isinstance(lista, list) else []:
+            if not isinstance(ev, dict) or not ev.get("id") or str(ev["id"]) in ids:
+                continue
+            valores = ev.get("valores") if isinstance(ev.get("valores"), dict) else {}
+            valores = {str(k): int(v) for k, v in valores.items() if isinstance(v, (int, float)) and 0 <= v <= 10}
+            agregadas.append({"id": str(ev["id"])[:40], "fecha": str(ev.get("fecha") or "")[:10],
+                              "por": (u.get("username", "") if u and ev.get("fecha") else ""), "valores": valores})
+            ids.add(str(ev["id"]))
+        if agregadas:
+            res[emp_id] = previas + agregadas
+            nuevas[emp_id] = agregadas[-1]["valores"]
+    return res
 
 
 def aplicar_cambios(db, c, u=None):
@@ -581,7 +604,10 @@ def aplicar_cambios(db, c, u=None):
         res["borrados"] += 1
         res["nombres"].append("baja de " + (json.loads(filas.pop(emp_id)["datos"]).get("nombre") or emp_id))
 
-    for clave, cambio in colecciones.items():
+    es_admin = bool(u) and u.get("rol") == "admin"
+    nuevas_eval = {}  # empleado -> valores de la evaluación nueva que se agrega en este pedido
+    orden = sorted(colecciones.items(), key=lambda kv: 0 if kv[0] == "evalHist" else 1)
+    for clave, cambio in orden:
         if clave not in COLECCIONES_POR_EMPLEADO or not isinstance(cambio, dict):
             continue
         poner = cambio.get("poner") or {}
@@ -599,6 +625,13 @@ def aplicar_cambios(db, c, u=None):
         valor = json.loads(fila["datos"]) if fila else {}
         if not isinstance(valor, dict):
             valor = {}
+        if not es_admin and clave == "evalHist":
+            # Quien no es administrador solo agrega evaluaciones nuevas: no abre ni cambia las guardadas
+            poner, quitar = _eval_hist_sin_admin(valor, poner, u, nuevas_eval), []
+        elif not es_admin and clave == "evalData":
+            # Los valores vigentes solo cambian al guardar una evaluación nueva (deben coincidir con ella)
+            poner = {k: v for k, v in poner.items() if k in nuevas_eval and isinstance(v, dict) and v == nuevas_eval[k]}
+            quitar = []
         valor.update(poner)
         for k in quitar:
             valor.pop(k, None)
