@@ -56,7 +56,7 @@ RESPALDOS_A_CONSERVAR = 30
 INTENTOS_LOGIN = 8                    # por usuario cada 15 minutos
 COOKIE = "logitex_sesion"
 COLECCIONES = ["vacPeriodos", "evalData", "evalHist", "empEquiposData", "fotos", "ausencias", "tabTiposExtra", "tabCoberturas", "tabParadas", "tabPlantas",
-               "tabSectores", "tabPuestos", "tabActividades", "inventarioITAplicado", "equiposBackup"]
+               "tabSectores", "tabPuestos", "tabActividades", "inventarioITAplicado", "equiposBackup", "tabSubsectores"]
 
 DIR_RAIZ = os.path.dirname(os.path.abspath(__file__))
 def _buscar_url_db():
@@ -269,7 +269,7 @@ def _usuario_publico(r):
 COLECCIONES_POR_EMPLEADO = ("vacPeriodos", "evalData", "evalHist", "empEquiposData", "fotos", "ausencias")
 TIPOS_EXTRA = {"ausencia": "Ausencia", "enfermedad": "Ausencia por enfermedad", "lic_extra": "Licencia extraordinaria",
                "lic_examen": "Licencia por examen", "susp_disc": "Suspensión disciplinaria", "susp_planta": "Suspensión de planta"}
-COLECCIONES_COMPARTIDAS = ("tabPlantas", "tabSectores", "tabPuestos", "tabActividades", "tabTiposExtra", "tabCoberturas", "tabParadas", "inventarioITAplicado", "equiposBackup")
+COLECCIONES_COMPARTIDAS = ("tabPlantas", "tabSectores", "tabPuestos", "tabActividades", "tabTiposExtra", "tabCoberturas", "tabParadas", "inventarioITAplicado", "equiposBackup", "tabSubsectores")
 
 
 def _norm(texto):
@@ -1041,7 +1041,7 @@ def api_respaldos():
 
 CAMPOS = [
     ("legajo", "Legajo", 12), ("nombre", "Apellido y nombre", 34), ("dni", "DNI", 13), ("cuit", "CUIT", 16),
-    ("empresa", "Empresa", 12), ("planta", "Planta", 12), ("sector", "Sector", 12), ("puesto", "Puesto", 22),
+    ("empresa", "Empresa", 12), ("planta", "Planta", 12), ("sector", "Sector", 12), ("subsector", "Sub sector", 16), ("puesto", "Puesto", 22),
     ("categoria", "Categoría", 13), ("fechaNac", "Fecha nac.", 12), ("inicio", "Ingreso", 12), ("fin", "Egreso", 12),
     ("_antiguedad", "Antigüedad", 12), ("_estado", "Estado", 10), ("celular", "Celular personal", 16),
     ("celularLab", "Celular laboral", 16), ("cobertura", "Cobertura médica", 22), ("plan", "Plan", 14), ("idioma", "Idioma", 16),
